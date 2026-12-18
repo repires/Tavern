@@ -145,9 +145,23 @@ def test_search_service_dbus_methods(shell_cache, monkeypatch):
     ('owner/tap/name', 'icon_owner_tap_name.png'),
 ])
 def test_search_provider_finds_icon_written_by_media(shell_cache, monkeypatch, name, filename):
+    # Encoding or decoding a real PNG goes through glycin on GNOME 50, and
+    # glycin cannot start its loader inside the flatpak-builder test sandbox.
+    # This test is about cache filenames, so stand in for the image codec.
     pixbuf = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 32, 32)
-    pixbuf.fill(0x44AA22FF)
-    _, png = pixbuf.save_to_bufferv('png', ['compression'], ['0'])
+
+    class FakeLoader:
+        def write(self, data):
+            return True
+
+        def close(self):
+            return True
+
+        def get_pixbuf(self):
+            return pixbuf
+
+    monkeypatch.setattr(GdkPixbuf, 'PixbufLoader', FakeLoader)
+    png = b'\x89PNG\r\n\x1a\n' + b'0' * 300
     response = BytesIO(png)
     response.headers = {'Content-Type': 'image/png'}
     monkeypatch.setattr(media, 'urlopen', lambda request, timeout: response)
