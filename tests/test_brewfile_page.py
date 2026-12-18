@@ -266,7 +266,9 @@ def test_brewfile_that_the_review_cannot_show_is_not_opened(tmp_path, monkeypatc
 
     assert page._document is None
     assert page.parsed_data is None
-    assert 'U+0000' in page.source_notice.get_label()
+    assert 'U+0000' in page.source_error.get_label()
+    assert page.source_error.get_visible()
+    assert not page.source_group.get_visible()
     page._on_install_all_clicked(None)
     page._show_dependencies(None)
     page._show_source(None)
