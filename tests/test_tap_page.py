@@ -278,3 +278,49 @@ def test_tap_with_empty_packages_shown_when_in_backend_taps(tmp_path, monkeypatc
     row = page.tap_list.get_first_child()
     assert row is not None
     assert getattr(row, '_tap_name', None) == 'user/empty-tap'
+
+
+def _wait_for(condition, timeout=3.0):
+    import time
+    context = GLib.MainContext.default()
+    end = time.monotonic() + timeout
+    while not condition() and time.monotonic() < end:
+        context.iteration(False)
+        time.sleep(0.01)
+    return condition()
+
+
+@requires_adw_spinner
+def test_narrow_tap_list_is_an_overlay_that_closes_after_a_choice(tmp_path, monkeypatch):
+    monkeypatch.setattr(GLib, 'get_user_cache_dir', lambda: str(tmp_path))
+    backend = BrewBackend()
+    monkeypatch.setattr(backend, 'fetch_icon_async', lambda pkg, cb: cb(pkg, None))
+    monkeypatch.setattr(backend, 'fetch_popular_taps_async', lambda cb: cb([]))
+    page = TavernTapPage()
+    page.set_backend(backend)
+    window = Adw.Window(default_width=360, default_height=700, content=page)
+    window.present()
+    try:
+        backend.emit('taps-loaded', {
+            'owner/tap': [Package({'name': 'ripgrep', 'desc': 'rg'}, 'formula')],
+            'other/tap': [],
+        })
+        split = page.tap_split_view
+        toggle = split.get_parent().get_first_child()
+        assert _wait_for(split.get_collapsed), 'the 600sp breakpoint did not apply at 360 px'
+        assert toggle.get_visible()
+
+        toggle.set_active(True)
+        assert split.get_show_sidebar()
+        row = page.tap_list.get_row_at_index(1)
+        page.tap_list.select_row(row)
+        page.tap_list.emit('row-activated', row)
+        assert page._selected_tap == 'owner/tap'
+        assert not split.get_show_sidebar()
+
+        window.set_default_size(1100, 700)
+        assert _wait_for(lambda: not split.get_collapsed())
+        assert split.get_show_sidebar()
+        assert not toggle.get_visible()
+    finally:
+        window.destroy()
