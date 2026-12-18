@@ -10,6 +10,7 @@ from tavern.doctor import (
     REPORT_TTL,
     DoctorError,
     DoctorService,
+    export_text,
     parse_json_report,
     parse_report,
 )
@@ -334,3 +335,13 @@ def test_set_state_db_takes_effect_on_the_next_load():
     service.set_state_db(db)
     service.load()
     assert len(db.set_calls) == 1
+
+
+@pytest.mark.parametrize(('result', 'expected'), [
+    (dict(stdout='Ready to brew', stderr='==> Downloading', returncode=0),
+     'Ready to brew\n\n==> Downloading'),
+    (dict(stdout=_json([]), stderr='', returncode=0, doctor_json=True), _json([])),
+])
+def test_export_text_is_the_raw_output_shown_on_the_page(result, expected):
+    report = _service(_Runner(**result)).load()
+    assert export_text(report) == report.raw_output == expected

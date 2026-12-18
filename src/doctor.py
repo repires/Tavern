@@ -480,6 +480,16 @@ def _json_issue(title, finding, severity):
     return DoctorIssue(title, body, severity, blocks)
 
 
+def export_text(report):
+    """Return the text that Save writes: the Raw Output transcript, unchanged.
+
+    With Homebrew 7 this is the ``brew doctor --json`` document, so it holds
+    the structured findings. Stderr follows it, as in Raw Output. Tavern does
+    not redact paths or other values from the file.
+    """
+    return report.raw_output
+
+
 def run_doctor(runner):
     """Run `brew doctor` through ``runner``; prefer JSON, fall back on pre-7 Homebrew."""
     from .brew_env import is_brew_available

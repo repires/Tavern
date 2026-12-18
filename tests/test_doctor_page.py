@@ -360,3 +360,29 @@ def test_fix_requires_shared_task_manager():
     assert not page._fix_tasks
     page.set_task_manager(SimpleNamespace())
     assert button.get_sensitive()
+
+
+def test_save_writes_the_raw_output_and_reports_failures(tmp_path):
+    from gi.repository import Gio, GLib, Gtk
+
+    page = doctor_page.TavernDoctorPage()
+    report = parse_report('Warning: <unsafe markup>\n  brew cleanup\n', 1)
+    page._complete(report, None)
+    assert page.save_button.get_sensitive()
+
+    target = tmp_path / 'brew-doctor.txt'
+    chosen = SimpleNamespace(save_finish=lambda _result: Gio.File.new_for_path(str(target)))
+    page._on_save_chosen(chosen, None, doctor.export_text(report))
+    assert target.read_text(encoding='utf-8') == report.raw_output
+
+    def dismissed(_result):
+        raise GLib.Error.new_literal(Gtk.DialogError.quark(), 'Dismissed', Gtk.DialogError.DISMISSED)
+
+    page._on_save_chosen(SimpleNamespace(save_finish=dismissed), None, report.raw_output)
+    assert not page.error_label.get_visible()
+
+    missing = tmp_path / 'missing' / 'brew-doctor.txt'
+    chosen = SimpleNamespace(save_finish=lambda _result: Gio.File.new_for_path(str(missing)))
+    page._on_save_chosen(chosen, None, report.raw_output)
+    assert page.error_label.get_visible()
+    assert 'Could not save doctor output' in page.error_label.get_label()

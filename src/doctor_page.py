@@ -6,7 +6,7 @@ import threading
 
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from .doctor import DoctorService, run_doctor, severity_groups, select_after_reload
+from .doctor import DoctorService, export_text, run_doctor, severity_groups, select_after_reload
 from .external_links import web_link_button
 
 _ = gettext.gettext
@@ -446,7 +446,7 @@ class TavernDoctorPage(Adw.Bin):
         dialog = Gtk.FileDialog()
         dialog.set_title(_('Save Doctor Output'))
         dialog.set_initial_name('brew-doctor.txt')
-        dialog.save(self.get_root(), None, self._on_save_chosen, self._report.raw_output)
+        dialog.save(self.get_root(), None, self._on_save_chosen, export_text(self._report))
 
     def _on_save_chosen(self, dialog, result, text):
         try:
