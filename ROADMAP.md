@@ -52,7 +52,6 @@ new tags alone are not evidence of a stable release.
 ## Planned
 
 - **Release parity** — make the `Verify release parity` job pass for each release.
-  #436 tracks the removal of the retired Flatpak OCI channel from the gate.
 - **Brew Doctor** — report export (save the raw output to a file) per the [implementation proposal](docs/BREW_DOCTOR_PROPOSAL.md) (#442).
 - **Performance** — measure the proposals in #171 before changing search,
   list widgets, or cache policy. Keep feature and performance work incremental.
